@@ -10,7 +10,8 @@ Code, Kaggle notebooks and result tables for two studies built on the progressiv
 Code: Ulugbek Hudayberdiev (ulushbey@gmail.com), written with the assistance of a large language model (see "How the code was written").
 Both papers are manuscripts; their references will be added here once they are published.
 The PHD decoder and the FFE module are re-implemented from their published description (Mirzamitdinov, Musaev and Youn,
-IEEE Access 14, 2026, doi:10.1109/ACCESS.2026.3733086); this repository is not affiliated with the authors of that article.
+IEEE Access 14, 2026, doi:10.1109/ACCESS.2026.3733086); the original FFE code was not preserved. S. Mirzamitdinov, the
+first author of that article, is a co-author of Paper 1.
 
 Every number in the two manuscripts is produced by the scripts in this repository. Nothing is estimated by hand.
 
