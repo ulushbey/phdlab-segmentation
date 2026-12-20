@@ -24,9 +24,10 @@ Every number in the two manuscripts is produced by the scripts in this repositor
 | `results/paper1`, `results/paper2` | the tables (CSV and Markdown) and figures behind the manuscripts, as written by the analysis scripts (see *Result files and the articles* below for how they map onto the article tables). `results/paper1/polypgen_blank_frames.csv` lists the 125 PolypGen frames whose released reference mask is blank |
 | `tests/` | `smoke_test.py` runs the whole pipeline on synthetic data on a CPU |
 
-The configuration, training log and per-image test results of every run are archived on Zenodo together with a copy of this code:
-[doi:10.5281/zenodo.25444357](https://doi.org/10.5281/zenodo.25444357). The trained weights of the seed-0 runs are available from the author on request
-(ulushbey@gmail.com).
+Paper 1: the configuration, training log and per-image test results of every run are archived on Zenodo with the
+version of this code used for the article: [doi:10.5281/zenodo.25444357](https://doi.org/10.5281/zenodo.25444357).
+The results of Paper 2 will be archived in a separate record. The trained weights of the seed-0 runs are available
+from the author on request (ulushbey@gmail.com).
 
 ## Install
 
@@ -160,5 +161,5 @@ The training, evaluation and analysis code was written with the assistance of a 
 
 ## License and citation
 
-MIT (see `LICENSE`). Please cite the articles; to cite the code and the archived results, use the Zenodo record
-(doi:10.5281/zenodo.25444357), which `CITATION.cff` describes.
+MIT (see `LICENSE`). Please cite the articles; to cite the code and the archived results of Paper 1, use its Zenodo
+record (doi:10.5281/zenodo.25444357). `CITATION.cff` describes this repository.

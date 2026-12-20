@@ -4,8 +4,11 @@ title: "phdlab-segmentation: multi-seed experiments with the progressive hierarc
 version: 1.0.0
 date-released: 2026-12-20
 license: MIT
-doi: "10.5281/zenodo.25444357"
 repository-code: "https://github.com/ulushbey/phdlab-segmentation"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25444357"
+    description: "Code and per-run results of Paper 1 (high-frequency feature enhancement in polyp segmentation), version 1.0.0"
 authors:
   - family-names: Hudayberdiev
     given-names: Ulugbek
