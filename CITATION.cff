@@ -4,6 +4,8 @@ title: "phdlab-segmentation: multi-seed experiments with the progressive hierarc
 version: 1.0.0
 date-released: 2026-12-20
 license: MIT
+doi: "10.5281/zenodo.25444357"
+repository-code: "https://github.com/ulushbey/phdlab-segmentation"
 authors:
   - family-names: Hudayberdiev
     given-names: Ulugbek

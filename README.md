@@ -8,7 +8,7 @@ Code, Kaggle notebooks and result tables for two studies built on the progressiv
 | **Paper 2** | *Does the decoder still matter? A factorial study of encoder–decoder pairs for medical image segmentation across dermoscopy, breast ultrasound and histology* | ISIC 2018 Task 1, BUSI, GlaS |
 
 Code: Ulugbek Hudayberdiev (ulushbey@gmail.com), written with the assistance of a large language model (see "How the code was written").
-Paper 1 is under review and Paper 2 is in preparation; their references will be added here once they are published.
+Both papers are manuscripts; their references will be added here once they are published.
 The PHD decoder and the FFE module are re-implemented from their published description (Mirzamitdinov, Musaev and Youn,
 IEEE Access 14, 2026, doi:10.1109/ACCESS.2026.3733086); this repository is not affiliated with the authors of that article.
 
@@ -24,7 +24,9 @@ Every number in the two manuscripts is produced by the scripts in this repositor
 | `results/paper1`, `results/paper2` | the tables (CSV and Markdown) and figures behind the manuscripts, as written by the analysis scripts (see *Result files and the articles* below for how they map onto the article tables). `results/paper1/polypgen_blank_frames.csv` lists the 125 PolypGen frames whose released reference mask is blank |
 | `tests/` | `smoke_test.py` runs the whole pipeline on synthetic data on a CPU |
 
-The per-image results of every run and the trained weights of the seed-0 runs are archived at **[Zenodo DOI – to be added]**.
+The configuration, training log and per-image test results of every run are archived on Zenodo together with a copy of this code:
+[doi:10.5281/zenodo.25444357](https://doi.org/10.5281/zenodo.25444357). The trained weights of the seed-0 runs are available from the author on request
+(ulushbey@gmail.com).
 
 ## Install
 
@@ -154,8 +156,9 @@ the analysis scripts draw; the article figures were redrawn from the same tables
 ## How the code was written
 
 The training, evaluation and analysis code was written with the assistance of a large language model
-(Claude Opus 5.5, Anthropic) under the authors' direction and reviewed by the authors, as declared in both articles.
+(Claude Opus 5.5, Anthropic) under the direction of Ulugbek Hudayberdiev, who reviewed it; the articles declare this use.
 
 ## License and citation
 
-MIT (see `LICENSE`). Please cite the articles; `CITATION.cff` describes this repository.
+MIT (see `LICENSE`). Please cite the articles; to cite the code and the archived results, use the Zenodo record
+(doi:10.5281/zenodo.25444357), which `CITATION.cff` describes.
