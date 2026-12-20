@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pt
+data/
+results_*/
+analysis_p1_*/
+analysis_p2_*/
+*.zip
+.ipynb_checkpoints/
