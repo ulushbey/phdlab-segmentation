@@ -1,0 +1,161 @@
+# phdlab-segmentation
+
+Code, Kaggle notebooks and result tables for two studies built on the progressive hierarchical decoder (PHD):
+
+| | Article | Data |
+|---|---|---|
+| **Paper 1** | *Sharpen or suppress? A multi-seed re-evaluation of high-frequency feature enhancement in transformer-based polyp segmentation* | PraNet polyp split (Kvasir-SEG, CVC-ClinicDB, CVC-ColonDB, ETIS, CVC-300), BKAI-IGH NeoPolyp, PolypGen |
+| **Paper 2** | *Does the decoder still matter? A factorial study of encoder–decoder pairs for medical image segmentation across dermoscopy, breast ultrasound and histology* | ISIC 2018 Task 1, BUSI, GlaS |
+
+Code: Ulugbek Hudayberdiev (ulushbey@gmail.com), written with the assistance of a large language model (see "How the code was written").
+Paper 1 is under review and Paper 2 is in preparation; their references will be added here once they are published.
+The PHD decoder and the FFE module are re-implemented from their published description (Mirzamitdinov, Musaev and Youn,
+IEEE Access 14, 2026, doi:10.1109/ACCESS.2026.3733086); this repository is not affiliated with the authors of that article.
+
+Every number in the two manuscripts is produced by the scripts in this repository. Nothing is estimated by hand.
+
+## Contents
+
+| Folder | What it holds |
+|---|---|
+| `phdlab/` | data indexing (`data.py`, including near-duplicate grouping for BUSI), models (`models/phd.py` with all ablation switches; `models/frequency.py` with the re-implemented FFE, the signed static gain SHG, the adaptive frequency gate AFG and the SE/FCA controls), training (`train.py`), metrics, speed and size measurement (`efficiency.py`) and the run queues (`runqueue.py`) |
+| `analysis/` | every table and figure: `paper1_stats.py`, `paper2_stats.py`, `qualitative.py`, `difficulty.py` and `paper1_sensitivity.py` |
+| `notebooks/` | ready Kaggle notebooks; `make_notebooks.py` regenerates them |
+| `results/paper1`, `results/paper2` | the tables (CSV and Markdown) and figures behind the manuscripts, as written by the analysis scripts (see *Result files and the articles* below for how they map onto the article tables). `results/paper1/polypgen_blank_frames.csv` lists the 125 PolypGen frames whose released reference mask is blank |
+| `tests/` | `smoke_test.py` runs the whole pipeline on synthetic data on a CPU |
+
+The per-image results of every run and the trained weights of the seed-0 runs are archived at **[Zenodo DOI – to be added]**.
+
+## Install
+
+```bash
+pip install -r requirements.txt     # Kaggle and Colab images already contain torch and torchvision
+python -m tests.smoke_test --tmp /tmp/phdlab_smoke   # optional check, CPU only, a few minutes
+```
+
+## Data
+
+Download each dataset from its provider (see the dataset references in the articles) and build the index files.
+Validation images are always held out from the training data; test sets are never used for model selection.
+
+```bash
+python -m phdlab.data --dataset polyp    --src <PraNet folder with TrainDataset/ and TestDataset/> --out data
+python -m phdlab.data --dataset bkai     --src <bkai-igh-neopolyp>    --out data
+python -m phdlab.data --dataset polypgen --src <PolypGen folder>      --out data
+python -m phdlab.data --dataset isic2018 --src <ISIC 2018 Task 1>     --out data
+python -m phdlab.data --dataset busi     --src <Dataset_BUSI_with_GT> --out data   # near-duplicates kept in one split
+python -m phdlab.data --dataset glas     --src <GlaS folder>          --out data
+```
+
+Two data issues matter for anyone who reuses these sets:
+
+* **PolypGen:** 125 of the 1,536 single frames have an all-zero reference mask (normal mucosa, resection sites,
+  stool). Dice is undefined or degenerate on them, so Paper 1 excludes them from every Dice-based analysis and reports
+  false-alarm rates on them separately (Supplementary Tables S2, S3 and S5 of Paper 1).
+* **BUSI:** the dataset contains near-identical images. `phdlab.data` groups images whose 64-bit difference hashes
+  differ in at most 4 bits (95 groups covering 206 images) and splits the groups 70/10/20, stratified by class, so
+  that no group crosses partitions (454 / 64 / 129 images).
+
+## Train
+
+On Kaggle (as in the articles): zip this folder as `phdlab_repo/` inside `phdlab_code.zip`, upload it as a private
+dataset named `phdlab-code`, attach it and the data to the notebook, choose *GPU T4 x2* and run *Save & Run All*.
+
+| Notebook | Runs | Time on T4 x2 |
+|---|---|---|
+| `paper1_kaggle.ipynb` | 39 (13 configurations × 3 seeds), set `CHUNK = 0`, then `1` | about 8 h in total (16.0 GPU hours) |
+| `paper1_sensitivity_kaggle.ipynb` | 9 (baseline, FFE, AFG-CS × 3 seeds, 80 epochs, no early stopping) | about 3.7 h (5.4 GPU hours of training) |
+| `paper1_revision_kaggle.ipynb` | 16 (revision, 80 epochs, no early stopping: SE, FCA, AFG-CS-full and FFE with a 100-fold gain learning rate × 3 seeds; baseline and AFG-CS with seeds 3 and 4), `CHUNK = 0`, then `1` | about 3 h per chunk |
+| `paper1_revision_confirm_kaggle.ipynb` | 5 (revision: AFG-CS-full with seeds 3 and 4 at 80 epochs, and with seeds 0-2 under early stopping) | about 1.7 h |
+| `paper2_kaggle.ipynb` | 150 (108 factorial + 42 ablation), `CHUNK = 0, 1, 2` | about 7.5 h in total (14.8 GPU hours) |
+| `analysis_kaggle.ipynb` | all tables and figures from the attached run outputs | about 15 min |
+
+Finished runs (`summary.json` present) are skipped, so a chunk can be restarted; `--import-results` copies runs
+from earlier notebook versions. Locally:
+
+```bash
+python -m phdlab.runqueue --paper 1 --list --n-chunks 2 --parallel 2
+python -m phdlab.runqueue --paper 1 --chunk 0 --n-chunks 2 --parallel 2 --data-root data --out-root results
+python -m phdlab.runqueue --paper 1 --sensitivity --parallel 2 --data-root data --out-root results_sensitivity
+python -m phdlab.runqueue --paper 1 --revision --chunk 0 --n-chunks 2 --parallel 2 --data-root data --out-root results_revision
+python -m phdlab.runqueue --paper 2 --chunk 0 --n-chunks 3 --parallel 2 --data-root data --out-root results
+```
+
+One run: `python -m phdlab.train --paper 1 --data-root data --dataset polyp --extra-test bkai,polypgen --freq afg_cs --seed 0 --out-root results`
+
+## Tables and figures
+
+```bash
+python -m phdlab.efficiency --paper 1 --out results/efficiency_p1.csv          # needs a GPU
+python -m analysis.paper1_stats --results results --data-root data --efficiency results/efficiency_p1.csv --out analysis_p1
+python -m analysis.paper2_stats --results results --data-root data --efficiency results/efficiency_p2.csv --out analysis_p2
+python -m analysis.qualitative --paper 1 --results results --data-root data --out analysis_p1
+python -m analysis.qualitative --paper 2 --results results --data-root data --out analysis_p2
+python -m analysis.paper1_sensitivity --results results_sensitivity --difficulty analysis_p1/difficulty.csv --out analysis_p1
+python -m analysis.paper1_revision --fl results_sensitivity results_revision results_confirm --es results results_confirm \
+    --difficulty analysis_p1/difficulty.csv --out analysis_p1        # Section 5.10 and Supplementary Tables S11a-h
+```
+
+## Result files and the articles
+
+The analysis scripts number their outputs in the order in which they compute them, which differs in places from the
+article numbering. Paper 1:
+
+| File in `results/paper1/` | Article |
+|---|---|
+| `table1_configurations_cost` | Table 1 |
+| `table2_main_dice`, `table2_main_dice_by_set` | Table 2 |
+| `table3_paired_tests` | Table 3 |
+| `table5_ablation` | Table 4 |
+| `table4_difficulty_regression` | Table 5 |
+| `table6_gate_correlations`, `table6_gate_matrix` | Table 6 and Supplementary Table S7 |
+| `table7_encoder_generality` | Table 7 |
+| `table8_full_metrics` | Table 8 |
+| `table_s1_stratified_delta` | Supplementary Table S1 and Fig. 2 |
+| `table_s3_blank_masks` | Supplementary Table S2 |
+| `table_s4_blank_frame_alarms` | Supplementary Table S3 |
+| `table_s5_runs` | Supplementary Table S4 |
+| `table_s5b_epoch_vs_dice` | Section 5.8 (training length and Dice) |
+| `polypgen_blank_frames.csv` | Supplementary Table S8 |
+| `table_s2_polypgen_centres` | Supplementary Table S9 |
+| `table_s8_sensitivity_runs`, `table_s8_sensitivity_dice`, `table_s8_sensitivity_paired` | the first nine fixed-length runs (written by `analysis.paper1_sensitivity` in `paper1_sensitivity_kaggle.ipynb`) |
+| `s8b.json`, `s11_rows.json` (written by `analysis.paper1_revision`) | Section 5.10 and Supplementary Tables S11a–h: all fixed-length runs and the additional early-stopped runs |
+
+Supplementary Tables S5–S7 (run-level tests of the main comparisons, descriptive comparisons of the other configurations and per-set comparisons of FFE) and the revision analyses of Sections 5.3–5.8 were computed from the same per-image files in the analysis notebook archived with the results (`docs/revision_analysis_notebook.ipynb`: the complete record of the analysis cells for both papers, in the order they were run, with their outputs; its file paths are those of the analysis machine).
+
+In Paper 2 the file names follow the article tables (`table2_…` to `table7_…`); Supplementary Table S1 is built from
+`runs_overview` and Supplementary Table S2 from `table6b_phd_pairwise`. The figures in `results/` are the versions that
+the analysis scripts draw; the article figures were redrawn from the same tables for publication.
+
+## Protocol summary
+
+| | Paper 1 | Paper 2 |
+|---|---|---|
+| Input size | 352 × 352 | 256 × 256 |
+| Optimiser | AdamW, lr 1e-4, weight decay 1e-4, cosine to 1e-6 | same |
+| Batch / precision | 16 / FP16 autocast | same |
+| Epochs (patience) | 80 (15) | ISIC 2018 40 (10), BUSI 100 (20), GlaS 200 (30) |
+| Loss | weighted BCE + weighted IoU (PraNet structure loss) | same |
+| Augmentation | flips, 90° rotations, colour jitter, Gaussian blur | same |
+| Model selection | best Dice on the held-out validation split | same |
+| Seeds | 0, 1 and 2 for every configuration | same |
+| Statistics | Wilcoxon signed-rank on seed-averaged images, bootstrap CI, Holm; OLS with HC3 errors; Spearman | two-way and pooled ANOVA (η², partial ω²), Friedman–Nemenyi, Wilcoxon + Holm, difference-in-differences |
+
+## Notes on the archived outputs
+
+* `best_epoch` in each run's `summary.json` and in the run tables is the 0-based index of the selected epoch; the
+  articles count epochs from 1 (selected epoch = `best_epoch` + 1).
+* The multiply–accumulate counts in `results/paper1/table1_configurations_cost.*` and
+  `results/paper2/table2_configurations_cost.*` were recounted with the corrected counter in `phdlab/efficiency.py`
+  (fvcore's default handles undercount broadcast matrix products, such as the DCT band split, and skip PVTv2's fused
+  attention). Frames per second are as measured on Kaggle.
+* `docs/paper2_analysis_plan.md` is the analysis plan of Paper 2 as written before the first training run.
+
+## How the code was written
+
+The training, evaluation and analysis code was written with the assistance of a large language model
+(Claude Opus 5.5, Anthropic) under the authors' direction and reviewed by the authors, as declared in both articles.
+
+## License and citation
+
+MIT (see `LICENSE`). Please cite the articles; `CITATION.cff` describes this repository.

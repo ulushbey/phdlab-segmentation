@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below, and the articles once they are published."
+title: "phdlab-segmentation: multi-seed experiments with the progressive hierarchical decoder (PHD)"
+version: 1.0.0
+date-released: 2026-12-20
+license: MIT
+authors:
+  - family-names: Hudayberdiev
+    given-names: Ulugbek
+    orcid: "https://orcid.org/0009-0005-2902-2769"
+    email: ulushbey@gmail.com
