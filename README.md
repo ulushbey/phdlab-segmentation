@@ -11,7 +11,7 @@ Code: Ulugbek Hudayberdiev (ulushbey@gmail.com), written with the assistance of 
 Both papers are manuscripts; their references will be added here once they are published.
 The PHD decoder and the FFE module are re-implemented from their published description (Mirzamitdinov, Musaev and Youn,
 IEEE Access 14, 2026, doi:10.1109/ACCESS.2026.3733086); the original FFE code was not preserved. S. Mirzamitdinov, the
-first author of that article, is a co-author of Paper 1.
+first author of that article, is a co-author of both papers.
 
 Every number in the two manuscripts is produced by the scripts in this repository. Nothing is estimated by hand.
 
@@ -25,10 +25,11 @@ Every number in the two manuscripts is produced by the scripts in this repositor
 | `results/paper1`, `results/paper2` | the tables (CSV and Markdown) and figures behind the manuscripts, as written by the analysis scripts (see *Result files and the articles* below for how they map onto the article tables). `results/paper1/polypgen_blank_frames.csv` lists the 125 PolypGen frames whose released reference mask is blank |
 | `tests/` | `smoke_test.py` runs the whole pipeline on synthetic data on a CPU |
 
-Paper 1: the configuration, training log and per-image test results of every run are archived on Zenodo with the
-version of this code used for the article: [doi:10.5281/zenodo.25444357](https://doi.org/10.5281/zenodo.25444357).
-The results of Paper 2 will be archived in a separate record. The trained weights of the seed-0 runs are available
-from the author on request (ulushbey@gmail.com).
+Each paper has its own Zenodo record, which holds the configuration, training log and per-image test results of
+every run together with the version of this code used for the article: Paper 1,
+[doi:10.5281/zenodo.25444357](https://doi.org/10.5281/zenodo.25444357); Paper 2,
+[doi:10.5281/zenodo.25492117](https://doi.org/10.5281/zenodo.25492117). The trained weights of the seed-0 runs are
+available from the corresponding author on request (ulushbey@gmail.com).
 
 ## Install
 
@@ -127,9 +128,26 @@ article numbering. Paper 1:
 
 Supplementary Tables S5–S7 (run-level tests of the main comparisons, descriptive comparisons of the other configurations and per-set comparisons of FFE) and the revision analyses of Sections 5.3–5.8 were computed from the same per-image files in the analysis notebook archived with the results (`docs/revision_analysis_notebook.ipynb`: the complete record of the analysis cells for both papers, in the order they were run, with their outputs; its file paths are those of the analysis machine).
 
-In Paper 2 the file names follow the article tables (`table2_…` to `table7_…`); Supplementary Table S1 is built from
-`runs_overview` and Supplementary Table S2 from `table6b_phd_pairwise`. The figures in `results/` are the versions that
-the analysis scripts draw; the article figures were redrawn from the same tables for publication.
+Paper 2:
+
+| File in `results/paper2/` | Article |
+|---|---|
+| `table2_configurations_cost` | Table 2 |
+| `table3_grid_dice` | Table 3 |
+| `table4_grid_hd95` | Table 4 |
+| `table4_grid_nsd` | Table 5 |
+| `table5_anova_by_dataset` | Table 6 |
+| `table6a_friedman` | Fig. 4 (ranks over the nine dataset–encoder blocks) |
+| `table6b_phd_pairwise`, `table6b_phd_pairwise_matrix` | Table 9 and the image-level columns of Supplementary Table S2 |
+| `table6c_mismatch_did` | the image-level difference-in-differences of Section 4.4 |
+| `table7_phd_ablation` | Table 11: Dice, HD95 and NSD of each variant and the image-level comparisons |
+| `runs_overview` | Supplementary Table S1 (the rows starting with `p2_`) |
+| `data_blank_masks` | Section 3.1 (no test image has an empty reference mask) |
+
+The run-level analyses that Paper 2 reports as primary (its Section 3.6) were computed from the same per-run files in
+the cells recorded in `docs/paper2_analysis_record.ipynb`, which is archived in the code package of the Paper 2 Zenodo
+record. The figures in `results/` are the versions that the analysis scripts draw; the article figures were redrawn
+from the same tables for publication.
 
 ## Protocol summary
 
@@ -162,5 +180,6 @@ The training, evaluation and analysis code was written with the assistance of a 
 
 ## License and citation
 
-MIT (see `LICENSE`). Please cite the articles; to cite the code and the archived results of Paper 1, use its Zenodo
-record (doi:10.5281/zenodo.25444357). `CITATION.cff` describes this repository.
+MIT (see `LICENSE`). Please cite the articles; to cite the code and the archived results, use the Zenodo record of
+the paper concerned (Paper 1: doi:10.5281/zenodo.25444357; Paper 2: doi:10.5281/zenodo.25492117). `CITATION.cff`
+describes this repository.
