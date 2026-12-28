@@ -18,7 +18,8 @@ from . import plotting as P
 from .common import bootstrap_ci, fmt_ms, holm, load_results, paired_test, write_table
 
 ENC = {"resnet50": "ResNet-50", "mit_b2": "MiT-B2", "tu-pvt_v2_b2": "PVTv2-B2", "tu-convnext_tiny": "ConvNeXt-T"}
-DEC = {"unet": "U-Net", "fpn": "FPN", "segformer": "All-MLP", "upernet": "UPerNet", "phd": "PHD"}
+DEC = {"unet": "U-Net", "fpn": "FPN", "segformer": "All-MLP", "upernet": "UPerNet", "emcad": "EMCAD",
+       "gcascade": "G-CASCADE", "phd": "PHD"}
 DATA = {"isic2018": "ISIC 2018", "busi": "BUSI", "glas": "GlaS"}
 Q05 = {2: 1.960, 3: 2.343, 4: 2.569, 5: 2.728, 6: 2.850, 7: 2.949, 8: 3.031, 9: 3.102, 10: 3.164}  # Demsar (2006)
 
@@ -28,6 +29,8 @@ def is_main(df):
 
 
 def ablation_label(r):
+    if r.get("deep_supervision", False) == True:  # noqa: E712 (NaN for runs made before the option existed)
+        return "deep supervision"
     if r.no_dec_proj:
         return "− decoder-path projection"
     if r.no_skip_proj:
