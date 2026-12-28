@@ -24,7 +24,7 @@ SEEDS = (0, 1, 2)
 # rough minutes per run on one T4 (used only to balance chunks and the time guard)
 BASE_MIN = {"polyp": 55, "isic2018": 35, "busi": 14, "glas": 7}
 ENC_FACTOR = {"mit_b2": 1.0, "tu-pvt_v2_b2": 1.05, "resnet50": 0.8, "tu-convnext_tiny": 1.1}
-DEC_FACTOR = {"phd": 1.0, "unet": 1.1, "fpn": 1.0, "segformer": 0.95, "upernet": 1.1}
+DEC_FACTOR = {"phd": 1.0, "unet": 1.1, "fpn": 1.0, "segformer": 0.95, "upernet": 1.1, "emcad": 1.0, "gcascade": 1.3}
 
 
 def _cost(r):
@@ -104,6 +104,33 @@ def paper2_runs(optional=False):
     return runs
 
 
+P2_EXT_DECODERS = ("emcad", "gcascade")
+
+
+def paper2_ext_runs(with_ds=True):
+    """Extension of Paper 2: EMCAD (CVPR 2024) and G-CASCADE (WACV 2024), two decoders designed for hierarchical
+    transformer features, in the same factorial design and recipe as paper2_runs (3 encoders x 3 datasets x 3 seeds,
+    54 runs, one output, one loss). Then, last in each chunk, both decoders trained as their authors train them,
+    with the multi-output loss of the official scripts, on PVTv2-B2, their own encoder (18 runs)."""
+    runs = []
+    for s in SEEDS:
+        for ds in P2_DATASETS:
+            ep, pat = P2_EPOCHS[ds]
+            common = dict(paper=2, dataset=ds, img_size=256, epochs=ep, patience=pat, sod="none", surface=True)
+            for e in ("resnet50", "mit_b2", "tu-pvt_v2_b2"):
+                for d in P2_EXT_DECODERS:
+                    runs.append({**common, "encoder": e, "decoder": d, "seed": s})
+    if with_ds:
+        for s in SEEDS:
+            for ds in P2_DATASETS:
+                ep, pat = P2_EPOCHS[ds]
+                common = dict(paper=2, dataset=ds, img_size=256, epochs=ep, patience=pat, sod="none", surface=True)
+                for d in P2_EXT_DECODERS:
+                    runs.append({**common, "encoder": "tu-pvt_v2_b2", "decoder": d, "seed": s,
+                                 "deep_supervision": True})
+    return runs
+
+
 def to_argv(r, data_root, out_root, workers, keep_first_seed=True):
     if r.get("tag"):
         keep_first_seed = False  # sensitivity runs keep neither predictions nor weights
@@ -130,6 +157,8 @@ def to_argv(r, data_root, out_root, workers, keep_first_seed=True):
         argv += ["--ladder", r["ladder"]]
     if r.get("head", "h4") != "h4":
         argv += ["--head", r["head"]]
+    if r.get("deep_supervision"):
+        argv += ["--deep-supervision"]
     if keep_first_seed and r["seed"] == 0:
         argv += ["--save-preds", "--keep-ckpt"]
     if r.get("also_eval_last"):
@@ -182,13 +211,20 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--sensitivity", action="store_true",
                     help="Paper 1 only: fixed-80-epoch runs without early stopping (baseline, FFE, AFG-CS)")
+    ap.add_argument("--ext", action="store_true",
+                    help="Paper 2 only: the EMCAD and G-CASCADE extension (54 runs + 18 deep-supervision runs)")
+    ap.add_argument("--no-ds", action="store_true", help="with --ext: leave out the 18 deep-supervision runs")
     ap.add_argument("--revision", action="store_true",
                     help="Paper 1 only: the 16 fixed-length revision runs (SE, FCA, AFG-CS-full, FFE with fast gains, seeds 3-4)")
     a = ap.parse_args()
 
     if (a.sensitivity or a.revision) and a.paper != 1:
         raise SystemExit("--sensitivity and --revision exist for Paper 1 only")
-    if a.revision:
+    if a.ext and a.paper != 2:
+        raise SystemExit("--ext exists for Paper 2 only")
+    if a.ext:
+        runs = paper2_ext_runs(with_ds=not a.no_ds)
+    elif a.revision:
         runs = paper1_revision_runs()
     elif a.sensitivity:
         runs = paper1_sensitivity_runs()

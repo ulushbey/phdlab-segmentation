@@ -20,14 +20,14 @@ from .models import build_model
 from .utils import count_params
 
 
-def configs(paper: int):
+def configs(paper: int, ext: bool = False):
     if paper == 1:
         out = [dict(encoder="mit_b2", decoder="phd", freq=f) for f in
                ("none", "ffe", "shg", "se", "fca", "afg_c", "afg_s", "afg_cs", "afg_cs_u")]
         out += [dict(encoder="tu-pvt_v2_b2", decoder="phd", freq=f) for f in ("none", "afg_cs")]
         return out, 352
-    out = [dict(encoder=e, decoder=d, freq="none") for e in ("resnet50", "mit_b2", "tu-pvt_v2_b2")
-           for d in ("unet", "fpn", "segformer", "phd")]
+    decoders = ("emcad", "gcascade") if ext else ("unet", "fpn", "segformer", "phd")
+    out = [dict(encoder=e, decoder=d, freq="none") for e in ("resnet50", "mit_b2", "tu-pvt_v2_b2") for d in decoders]
     return out, 256
 
 
@@ -86,11 +86,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--paper", type=int, required=True, choices=(1, 2))
     ap.add_argument("--out", required=True)
+    ap.add_argument("--ext", action="store_true", help="Paper 2: only the EMCAD and G-CASCADE pairs")
     a = ap.parse_args()
-    cfgs, size = configs(a.paper)
+    cfgs, size = configs(a.paper, a.ext)
     rows = []
     for c in cfgs:
-        m = build_model(c["encoder"], c["decoder"], weights=None, freq=c["freq"])
+        m = build_model(c["encoder"], c["decoder"], weights=None, freq=c["freq"], img_size=size)
         n, ne = count_params(m), count_params(m.encoder)
         row = {**c, "img_size": size, "params_M": n / 1e6, "decoder_params_M": (n - ne) / 1e6, "GMACs": gmacs(m, size)}
         if torch.cuda.is_available():

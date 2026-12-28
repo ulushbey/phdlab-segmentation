@@ -61,7 +61,9 @@ def _json_default(o):
 
 
 def count_params(module: torch.nn.Module) -> int:
-    return sum(p.numel() for p in module.parameters())
+    """Trainable parameters. Identical to all parameters for every model here except G-CASCADE, whose graph
+    blocks hold fixed relative-position tables as parameters with requires_grad=False (4.3 M at 256 x 256)."""
+    return sum(p.numel() for p in module.parameters() if p.requires_grad)
 
 
 def short_encoder(name: str) -> str:

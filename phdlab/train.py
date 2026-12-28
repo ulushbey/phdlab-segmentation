@@ -37,6 +37,7 @@ from .data import EvalDataset, TrainDataset, load_index
 from .losses import structure_loss
 from .metrics import per_image
 from .models import DECODERS, FREQ_KINDS, build_model
+from .models.external import multi_output_loss
 from .utils import count_params, get_device, save_json, seed_worker, set_seed, short_encoder
 
 PRANET_TESTS = ("Kvasir", "CVC-ClinicDB", "CVC-ColonDB", "ETIS", "CVC-300")
@@ -58,6 +59,8 @@ def parse_args(argv=None):
     ap.add_argument("--no-bridge", action="store_true")
     ap.add_argument("--fusion-convs", type=int, default=2)
     ap.add_argument("--head", default="h4", choices=("h4", "full"))
+    ap.add_argument("--deep-supervision", action="store_true",
+                    help="emcad/gcascade only: train with the multi-output loss of the official training scripts")
     ap.add_argument("--weights", default="imagenet")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--img-size", type=int, default=352)
@@ -108,6 +111,8 @@ def run_name(a) -> str:
             n += f"_fc{a.fusion_convs}"
         if a.head != "h4":
             n += f"_H{a.head}"
+    if getattr(a, "deep_supervision", False):
+        n += "_ds"
     return n + f"_s{a.seed}"
 
 
@@ -205,7 +210,8 @@ def main(argv=None):
                           persistent_workers=a.workers > 0)
     val_dl = DataLoader(val_ds, batch_size=a.batch_size, shuffle=False, num_workers=a.workers)
 
-    model = build_model(a.encoder, a.decoder, a.weights, a.freq, a.tau, phd_opts(a) if a.decoder == "phd" else None).to(dev)
+    model = build_model(a.encoder, a.decoder, a.weights, a.freq, a.tau, phd_opts(a) if a.decoder == "phd" else None,
+                        img_size=a.img_size, deep_supervision=a.deep_supervision).to(dev)
     n_total = count_params(model)
     n_enc = count_params(model.encoder)
     if abs(a.gain_lr_mult - 1.0) > 1e-9:
@@ -253,7 +259,10 @@ def main(argv=None):
             opt.zero_grad(set_to_none=True)
             with torch.autocast(device_type=dev.type, dtype=torch.float16, enabled=use_amp):
                 logits = model(x)
-            loss = structure_loss(logits, y)
+                if isinstance(logits, (list, tuple)):  # deep supervision (external decoders only)
+                    loss = multi_output_loss(logits, y, a.decoder, structure_loss)
+                else:
+                    loss = structure_loss(logits, y)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -283,7 +292,7 @@ def main(argv=None):
     for k, v in (("paper", a.paper), ("dataset", a.dataset), ("encoder", a.encoder), ("decoder", a.decoder),
                  ("freq", a.freq), ("tau", a.tau), ("ladder", a.ladder), ("no_dec_proj", a.no_dec_proj),
                  ("no_skip_proj", a.no_skip_proj), ("no_bridge", a.no_bridge), ("fusion_convs", a.fusion_convs),
-                 ("head", a.head), ("seed", a.seed), ("run", name)):
+                 ("head", a.head), ("deep_supervision", a.deep_supervision), ("seed", a.seed), ("run", name)):
         per[k] = v
     per.to_csv(run_dir / "per_image.csv", index=False, quoting=csv.QUOTE_MINIMAL)
     metric_cols = [c for c in ("dice", "iou", "mae", "sm", "em", "wfm", "hd95", "nsd") if c in per]
